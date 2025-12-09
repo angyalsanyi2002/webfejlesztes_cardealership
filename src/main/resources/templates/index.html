@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Autószalon</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand navbar-dark bg-dark mb-4">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/">🚗 Szuper Autószalon</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link active" href="/">Autók</a></li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" href="/manufacturers">Gyártók</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" href="/users">Felhasználók</a>
+                </li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                    <a class="nav-link" href="/reservations/manage">Foglalások</a>
+                </li>
+            </ul>
+        </div>
+        <div class="d-flex">
+            <span class="text-white me-3 pt-2">Belépve: <b sec:authentication="name">User</b></span>
+            <form th:action="@{/logout}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-danger btn-sm">Kilépés</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">Elérhető Autók</h4>
+            <a href="/car/new" class="btn btn-light btn-sm" sec:authorize="hasRole('ADMIN')">Új Autó +</a>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>Kép</th>
+                    <th>Gyártó</th>
+                    <th>Modell</th>
+                    <th>Évjárat</th>
+                    <th>Ár</th>
+                    <th>Állapot</th>
+                    <th>Műveletek</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="car : ${cars}">
+                    <td>
+                        <img th:if="${car.imageFilename}" th:src="@{'/uploads/' + ${car.imageFilename}}" alt="Autó képe"
+                             style="width: 250px; height: 150px; object-fit: cover; border-radius: 5px;">
+                        <div th:unless="${car.imageFilename}" class="text-muted small" style="width: 150px; height: 100px; display: flex; align-items: center; justify-content: center; background-color: #f8f9fa; border-radius: 5px;">Nincs kép</div>
+                    </td>
+                    <td th:text="${car.manufacturer.name}">Gyártó</td>
+                    <td th:text="${car.model}">Modell</td>
+                    <td th:text="${car.manufacturingYear}">2020</td>
+                    <td th:text="${car.price} + ' Ft'">1.000.000 Ft</td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${car.status.name() == 'AVAILABLE' ? 'bg-success' : (car.status.name() == 'RESERVED' ? 'bg-warning' : 'bg-danger')}"
+                              th:text="${car.status.displayName}"></span>
+                        <div sec:authorize="hasRole('ADMIN')" th:if="${car.status.name() == 'RESERVED' and reservedBy.containsKey(car.id)}"
+                             class="small text-muted mt-1">
+                            Foglaló: <strong th:text="${reservedBy.get(car.id)}"></strong>
+                        </div>
+                    </td>
+                    <td>
+                        <!-- User-specific action -->
+                        <div sec:authorize="hasRole('USER')">
+                            <form th:if="${car.status.name() == 'AVAILABLE'}" th:action="@{/reservations/request}" method="post">
+                                <input type="hidden" name="carId" th:value="${car.id}" />
+                                <button type="submit" class="btn btn-sm btn-success">Lefoglalom</button>
+                            </form>
+                        </div>
+
+                        <!-- Admin-specific actions -->
+                        <div sec:authorize="hasRole('ADMIN')">
+                            <a th:href="@{/car/edit/{id}(id=${car.id})}" class="btn btn-sm btn-warning">Szerkeszt</a>
+                            <a th:href="@{/car/delete/{id}(id=${car.id})}"
+                               class="btn btn-sm btn-danger"
+                               onclick="return confirm('Biztosan törölni szeretnéd ezt az autót?');">Törlés</a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
